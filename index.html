@@ -26,6 +26,11 @@
 .intro-arrow{height:45px;width:45px;background:#10141d;color:#e1e0cc;display:grid;place-items:center;border-radius:50%;font-size:25px}
 @media(max-width:650px){.intro-screen{padding:7px}.intro-scene,.intro-bottom{min-height:calc(100svh - 14px)}.intro-scene{border-radius:18px}.intro-bottom{padding:25px 20px 40px;gap:20px}.intro-nav{gap:8px;padding:11px;font-size:10px}.intro-title{font-size:clamp(49px,11vw,85px)}.intro-enter{width:100%;justify-content:space-between}.intro-description{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.intro-title .intro-word{animation:none;opacity:1;transform:none}}
+
+.intro-credit{position:relative;align-self:flex-start;margin-top:8px;color:#e1e0cc;background:rgba(7,10,16,.56);border:1px solid rgba(225,224,204,.28);border-radius:16px;padding:13px 19px;backdrop-filter:blur(8px)}
+.intro-credit-label{font-size:11px;text-transform:uppercase;letter-spacing:.22em;opacity:.7;font-weight:800;margin-bottom:7px}
+.intro-credit-names{display:flex;gap:9px 17px;flex-wrap:wrap;font-size:clamp(14px,1.5vw,17px);font-weight:650}
+@media(max-width:650px){.intro-credit{max-width:100%;margin-top:0}.intro-credit-names{gap:7px 14px}}
 </style></head><body><section id="intro" class="intro-screen" aria-label="Welcome to Workplace Culture Showdown">
   <div class="intro-scene">
     <video class="intro-video" autoplay loop muted playsinline poster="" aria-hidden="true">
@@ -40,6 +45,7 @@
         <span class="intro-word intro-accent" style="--word-delay:.14s">Culture</span>
         <span class="intro-word" style="--word-delay:.23s">Showdown<span class="intro-suffix">*</span></span>
       </h1>
+      <div class="intro-credit" aria-label="Prepared by Dicarlo, Pedro, Lilly and Omid"><div class="intro-credit-label">Prepared by</div><div class="intro-credit-names"><span>Dicarlo</span><span>Pedro</span><span>Lilly</span><span>Omid</span></div></div>
       <div class="intro-lower">
         <p class="intro-description">Myth or Fact? Put your workplace knowledge to the test. Play live with your classmates, vote on every question, and see who makes the Top 5.</p>
         <button class="intro-enter" onclick="enterGame()" type="button">Enter the game <span class="intro-arrow" aria-hidden="true">→</span></button>
