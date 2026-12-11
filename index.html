@@ -72,7 +72,7 @@ function shareUrl(){return location.origin+location.pathname+'?room='+encodeURIC
 function copyShare(){navigator.clipboard.writeText(shareUrl()).then(()=>alert('Player link copied')).catch(()=>prompt('Copy this link:',shareUrl()))}
 async function joinRoom(){try{$('joinError').textContent='';const raw=$('roomInput').value.trim();let room=raw;try{room=new URL(raw).searchParams.get('room')||raw}catch{}const name=$('nameInput').value.trim();if(!name)throw Error('Enter your name.');state.room=room;const x=await api('join',{name});state.playerToken=x.playerToken;state.hostToken=null;state.role='player';sessionStorage.setItem('mof-name',name);store();$('welcome').textContent='Welcome, '+name+'!';show('player');await update()}catch(e){$('joinError').textContent=e.message}}
 async function hostAction(action){if(state.lock)return;state.lock=true;try{await api(action);await update();if(action==='start'||action==='next')ding()}catch(e){$('globalError').textContent=e.message}finally{state.lock=false}}
-async function vote(choice){try{await api('vote',{choice});ding();await update()}catch(e){$('voteMessage').textContent=e.message;await update()}}
+async function vote(choice){choiceSound(choice);try{await api('vote',{choice});await update()}catch(e){$('voteMessage').textContent=e.message;await update()}}
 function makeScore(data){if(!data?.length)return '';return '<h3 style="margin-top:28px">🏆 Leaderboard</h3><table class="score"><tr><th>Rank</th><th>Player</th><th>Points</th></tr>'+data.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+safe(x.name)+'</td><td>'+x.score+'</td></tr>').join('')+'</table>'}
 function finalResults(x){const rank=(x.leaderboard||[]).slice(0,5);const winners=rank.filter(p=>p.score===rank[0]?.score);const champ=winners.length===0?'No winner yet':winners.length===1?safe(winners[0].name):winners.map(w=>safe(w.name)).join(' & ');const medals=['🥇','🥈','🥉','🏅','🏅'];return '<div class="finale center"><div class="eyebrow">The final results are in</div><h1 style="font-size:clamp(32px,6vw,55px)">🏆 GAME OVER!</h1><p>Thank you for playing Myth or Fact Live</p><div class="row"><div class="stat"><strong>'+x.playerCount+'</strong>Players joined</div><div class="stat"><strong>'+x.total+'</strong>Questions</div></div><div class="eyebrow" style="margin-top:30px">'+(winners.length>1?'Joint champions':'Our champion')+'</div><div class="champion">'+champ+'</div><p>'+(rank.length?rank[0].score+' correct out of '+x.total:'No scores recorded')+'</p><h2>TOP 5 PLAYERS</h2><div class="podium">'+rank.map((p,i)=>'<div class="podium-item"><div class="medal">'+medals[i]+'</div><strong>'+safe(p.name)+'</strong><span>'+p.score+' / '+x.total+' correct</span></div>').join('')+'</div>'+(rank.length<1?'<p>No players joined this game.</p>':'')+'<p class="tiny">Players with the same score are tied; ties are shown together as champions when they share first place.</p><div class="reveal" style="border-left:0;border-top:4px solid #f4c96b;margin-top:28px"><div class="eyebrow">Thanks for playing!</div><h2>Prepared by</h2><p style="font-size:22px;color:#f6f8ff;font-weight:750;line-height:1.9">Dicarlo<br>Pedro<br>Lilly<br>Omid</p></div></div>'}
 function timer(){if(!state.deadline)return 30;return Math.max(0,Math.ceil((Date.parse(state.deadline)-Date.now())/1000))}
@@ -81,6 +81,26 @@ async function update(){if(!state.role||!state.room)return;try{const x=await api
 else{show('player');$('playerPhase').textContent=x.phase.toUpperCase();$('playerWaiting').classList.toggle('hidden',x.phase!=='lobby');$('playerQuestion').classList.toggle('hidden',x.phase==='lobby'||x.phase==='finished');if(x.question){$('playerNumber').textContent='QUESTION '+(x.index+1)+' / '+x.total;$('playerQuestionText').textContent=x.question.text;const ended=x.phase!=='voting'||timer()===0;for(const choice of ['MYTH','FACT']){const b=$('vote'+(choice==='MYTH'?'Myth':'Fact'));b.disabled=ended||!!x.voted;b.classList.toggle('selected',x.voted===choice)}$('voteMessage').textContent=x.voted?'Your vote: '+x.voted+(x.phase==='voting'?' ✓':''):(ended?'Voting closed':'Tap your answer. You can vote once.');const reveal=x.phase==='reveal'||x.phase==='finished';$('playerReveal').classList.toggle('hidden',!reveal);$('playerReveal').innerHTML=reveal?'<strong>CORRECT ANSWER: '+safe(x.question.answer)+'</strong><p>'+safe(x.question.explanation)+'</p>':''}
 $('playerLeaderboard').innerHTML=x.phase==='reveal'?makeScore(x.leaderboard):''}
 if(state.lastQuestion!==x.index||state.lastPhase!==x.phase){if(state.role==='host'&&x.phase==='reveal')ding();if(state.role==='host'&&x.phase==='voting'&&state.lastQuestion!==x.index)readQuestion();state.lastQuestion=x.index;state.lastPhase=x.phase;}refreshTimer()}catch(e){$('globalError').textContent='Connection: '+e.message}}
+// Short, original synthesized confirmation sounds played on the actual player tap.
+let votingAudioContext;
+function choiceSound(choice){
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const a=votingAudioContext||(votingAudioContext=new C());
+  if(a.state==='suspended')a.resume();
+  const start=a.currentTime;
+  const notes=choice==='MYTH'?[440,349.23]:[523.25,659.25];
+  notes.forEach((hz,i)=>{
+   const o=a.createOscillator(),g=a.createGain(),at=start+i*.095;
+   o.type=choice==='MYTH'?'triangle':'sine';
+   o.frequency.setValueAtTime(hz,at);
+   g.gain.setValueAtTime(.0001,at);
+   g.gain.exponentialRampToValueAtTime(.11,at+.012);
+   g.gain.exponentialRampToValueAtTime(.0001,at+.16);
+   o.connect(g);g.connect(a.destination);o.start(at);o.stop(at+.17);
+  });
+ }catch(e){console.debug('Sound unavailable',e)}
+}
 function ding(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(740,a.currentTime);o.frequency.exponentialRampToValueAtTime(980,a.currentTime+.13);g.gain.setValueAtTime(.09,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.28);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.3)}catch{}}
 function readQuestion(){const s=$('hostQuestionText').textContent;if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.rate=.94;u.lang='en-US';speechSynthesis.speak(u)}}
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&state.role==='host'&&!$('hostQuestion').classList.contains('hidden')){const b=$('revealBtn');const n=$('nextBtn');if(!b.classList.contains('hidden'))hostAction('reveal');else if(!n.classList.contains('hidden'))hostAction('next')}});
